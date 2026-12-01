@@ -51,11 +51,10 @@ Edge 540 / 550 / 840 / 850 / 1040 / 1050 / 1060
 Change settings in the Garmin Connect IQ app or Garmin Express.
 
 [What's new]
-v1.0.5
+v1.0.4
 - New setting: show the wind direction as text on the line above the wind speed. Choose compass points (NW), Korean compass points, or degrees (315°).
   The label takes the ring colour (headwind red / tailwind blue / crosswind grey). Off by default, so your current layout is unchanged.
   In narrow fields a three-letter point shortens to two, and the wind speed keeps priority.
-v1.0.4
 - Removed a device-settings lookup that ran on every redraw.
 v1.0.3
 - Background setting added (match device screen / plain black & white / transparent)
