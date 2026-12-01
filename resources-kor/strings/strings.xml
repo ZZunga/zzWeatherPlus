@@ -13,6 +13,12 @@
     <string id="layoutAuto">자동 (칸 크기에 따라 1/2/4개)</string>
     <string id="layoutSingle">항상 하나만 크게</string>
 
+    <string id="windDirLabel_title">풍향 글자 (풍속 위)</string>
+    <string id="dirOff">표시 안 함 (링만)</string>
+    <string id="dirEn">방위 영문 (NW)</string>
+    <string id="dirKo">방위 한글 (북서)</string>
+    <string id="dirDeg">각도 (315°)</string>
+
     <string id="windSpeedUnit_title">풍속 표시 단위</string>
     <string id="unitKph">km/h</string>
     <string id="unitMph">mph</string>

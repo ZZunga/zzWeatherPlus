@@ -1,0 +1,24 @@
+info face="TitilliumWeb+NotoKR" size=34 bold=1 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1 outline=0
+common lineHeight=28 base=25 scaleW=444 scaleH=32 pages=1 packed=0 alphaChnl=1 redChnl=0 greenChnl=0 blueChnl=0
+page id=0 file="dir-24.png"
+chars count=20
+char id=32 x=2 y=2 width=7 height=0 xoffset=0 yoffset=25 xadvance=7 page=0 chnl=15
+char id=48 x=11 y=2 width=19 height=24 xoffset=0 yoffset=1 xadvance=19 page=0 chnl=15
+char id=49 x=32 y=2 width=19 height=23 xoffset=0 yoffset=2 xadvance=19 page=0 chnl=15
+char id=50 x=53 y=2 width=19 height=24 xoffset=0 yoffset=1 xadvance=19 page=0 chnl=15
+char id=51 x=74 y=2 width=19 height=24 xoffset=0 yoffset=1 xadvance=19 page=0 chnl=15
+char id=52 x=95 y=2 width=19 height=23 xoffset=0 yoffset=2 xadvance=19 page=0 chnl=15
+char id=53 x=116 y=2 width=19 height=24 xoffset=0 yoffset=1 xadvance=19 page=0 chnl=15
+char id=54 x=137 y=2 width=19 height=24 xoffset=0 yoffset=1 xadvance=19 page=0 chnl=15
+char id=55 x=158 y=2 width=19 height=25 xoffset=0 yoffset=1 xadvance=19 page=0 chnl=15
+char id=56 x=179 y=2 width=19 height=24 xoffset=0 yoffset=1 xadvance=19 page=0 chnl=15
+char id=57 x=200 y=2 width=19 height=24 xoffset=0 yoffset=1 xadvance=19 page=0 chnl=15
+char id=78 x=221 y=2 width=24 height=24 xoffset=0 yoffset=1 xadvance=24 page=0 chnl=15
+char id=69 x=247 y=2 width=19 height=24 xoffset=0 yoffset=1 xadvance=19 page=0 chnl=15
+char id=83 x=268 y=2 width=19 height=24 xoffset=0 yoffset=1 xadvance=18 page=0 chnl=15
+char id=87 x=289 y=2 width=32 height=24 xoffset=0 yoffset=1 xadvance=32 page=0 chnl=15
+char id=176 x=323 y=2 width=19 height=25 xoffset=0 yoffset=0 xadvance=19 page=0 chnl=15
+char id=48513 x=344 y=2 width=23 height=24 xoffset=0 yoffset=4 xadvance=23 page=0 chnl=15
+char id=45224 x=369 y=2 width=23 height=25 xoffset=0 yoffset=3 xadvance=23 page=0 chnl=15
+char id=46041 x=394 y=2 width=23 height=24 xoffset=0 yoffset=4 xadvance=23 page=0 chnl=15
+char id=49436 x=419 y=2 width=23 height=25 xoffset=0 yoffset=3 xadvance=23 page=0 chnl=15

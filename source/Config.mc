@@ -30,6 +30,14 @@ module Config {
         UNIT_FPS = 3
     }
 
+    // 풍향 글자 (windDirLabel) — 풍속 숫자 위에 한 줄
+    enum {
+        DIR_OFF = 0,    // 링만 (기본, 예전 화면과 같음)
+        DIR_EN  = 1,    // 16방위 영문 N / NNE / NE ...
+        DIR_DEG = 2,    // 각도 315°
+        DIR_KO  = 3     // 16방위 한글 북 / 북북서 / 북서 ...
+    }
+
     // 칸 배치 (layoutMode)
     enum {
         LAYOUT_AUTO   = 0,   // 칸 크기에 따라 1/2/4 패널
@@ -52,6 +60,7 @@ module Config {
         var touch      = true;
         var use24h     = true;
         var layout     = LAYOUT_AUTO;
+        var dirLabel   = DIR_OFF;
 
         var unitLabel  = "m/s";
         var unitFactor = 1.0;     // m/s -> 표시 단위
@@ -85,6 +94,7 @@ module Config {
         s.windUnit   = _clamp(_get("windSpeedUnit", UNIT_MPS), 0, 3);
         s.touch      = _get("touchScreen", true);
         s.layout     = _clamp(_get("layoutMode", LAYOUT_AUTO), 0, 1);
+        s.dirLabel   = _clamp(_get("windDirLabel", DIR_OFF), 0, 3);
 
         var tf = _clamp(_get("timeFormat", TIME_DEVICE), 0, 2);
         if (tf == TIME_DEVICE) {

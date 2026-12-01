@@ -14,6 +14,7 @@ class zzWeatherPlusView extends WatchUi.DataField {
 
     hidden var mTwCache;
     hidden var mWxCache;
+    hidden var mDirCache;
 
     hidden var mW = 0;
     hidden var mH = 0;
@@ -43,10 +44,17 @@ class zzWeatherPlusView extends WatchUi.DataField {
     const NAV_X = [ 0.0, 0.848, 0.0,   -0.848 ];
     const NAV_Y = [ -1.0, 1.0,  0.398,  1.0   ];
 
+    // 16방위 (바람이 불어오는 쪽, 진북 기준)
+    const COMPASS16 = [ "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+                        "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW" ];
+    const COMPASS16_KO = [ "북", "북북동", "북동", "동북동", "동", "동남동", "남동", "남남동",
+                           "남", "남남서", "남서", "서남서", "서", "서북서", "북서", "북북서" ];
+
     function initialize() {
         DataField.initialize();
         mTwCache = new [Layout.TW_ALL];
         mWxCache = new [Layout.WX_N];
+        mDirCache = new [Layout.DIR_N];
         // App.onStart 에서 이미 강제 저장했다. 여기선 그 사이 GPS 가 잡혔으면 갱신만.
         LocationStore.capture(false);
     }
@@ -99,6 +107,17 @@ class zzWeatherPlusView extends WatchUi.DataField {
         mH = dc.getHeight();
         mKind = Layout.slotKind(mW, mH, Config.read().layout);
         mBig = (System.getDeviceSettings().screenWidth >= 480);
+        warmRez();
+    }
+
+    // Rez 모듈은 처음 loadResource 할 때 초기화되는데, 폰트가 많아 그 초기화가 무겁다.
+    // onUpdate 안쪽(drawValueStack -> capMain -> twFont)에서 처음 하면 스택이 넘친다.
+    // 데이터 필드의 호출 스택은 아주 얕으므로 여기서 작은 폰트 하나로 미리 초기화한다.
+    hidden function warmRez() {
+        if (mTwCache[0] == null) {
+            mTwCache[0] = WatchUi.loadResource(Rez.Fonts.Tw16);
+            twFont(Layout.subTw());     // capMain 이 가장 자주 고르는 크기
+        }
     }
 
     // ---- 데이터 (1Hz) -----------------------------------------------------
@@ -137,6 +156,7 @@ class zzWeatherPlusView extends WatchUi.DataField {
     // ---- 그리기 -----------------------------------------------------------
 
     function onUpdate(dc) {
+        warmRez();
         var w = dc.getWidth();
         var h = dc.getHeight();
         if (w != mW || h != mH) {
@@ -232,13 +252,19 @@ class zzWeatherPlusView extends WatchUi.DataField {
 
         // 링 = 바람. 굵은 링에 "구멍"(약 30도)이 바람이 들어오는 쪽.
         // 링 색: 맞바람 빨강 / 옆바람 회색 / 뒷바람 파랑. 데이터 없으면 구멍 없는 흐린 링.
-        dc.setPenWidth(arcPen);
+        var from = null;
+        var dirCol = mDim;
         if (wind != null && wind[0] != null) {
-            var from = wind[0].toFloat();
+            from = wind[0].toFloat();
+            dirCol = relColor(norm360(from - mHeading));
+        }
+
+        dc.setPenWidth(arcPen);
+        if (from != null) {
             var rel = norm360(from - mHeading);
             var shown = cfg.trackUp ? rel : from;
             var a = 90.0 - shown;                    // CIQ 각도: 3시=0, 반시계 +
-            dc.setColor(relColor(rel), Graphics.COLOR_TRANSPARENT);
+            dc.setColor(dirCol, Graphics.COLOR_TRANSPARENT);
             dc.drawArc(cx, cy, r, Graphics.ARC_COUNTER_CLOCKWISE, a + 15, a + 345);
         } else {
             dc.setColor(mLine, Graphics.COLOR_TRANSPARENT);
@@ -258,9 +284,50 @@ class zzWeatherPlusView extends WatchUi.DataField {
             var v = wind[1] * cfg.unitFactor;
             spd = (v >= 10) ? v.format("%d") : v.format("%.1f");
         }
-        drawValueStack(dc, tx, y, tw, h, pad, spd, "0.0", 3, cfg.unitLabel, cfg.unitLabel.length() + 1, null);
+        // 풍향 글자는 따로 함수로 뺀다 — 여기서 계산하면 지역변수가 늘어
+        // drawValueStack -> capMain -> twFont 안쪽에서 스택이 넘친다.
+        var used = 0;
+        if (from != null && cfg.dirLabel != Config.DIR_OFF) {
+            used = drawDirLabel(dc, cfg, from, tx, tw, y, h, pad, dirCol);
+        }
+        drawValueStack(dc, tx, y + used, tw, h - used, pad, spd, "0.0", 3, cfg.unitLabel, cfg.unitLabel.length() + 1, null);
     }
 
+    // 풍속 위 한 줄에 풍향 (영문 NW / 한글 북서 / 각도 315°). 그린 높이를 돌려준다 (0 = 안 그림).
+    hidden function drawDirLabel(dc, cfg, from, tx, tw, y, h, pad, color) {
+        var deg = norm360(from);
+        var ko = (cfg.dirLabel == Config.DIR_KO);
+        var head;
+        var n;
+        if (cfg.dirLabel == Config.DIR_DEG) {
+            head = deg.toNumber().toString() + "°";
+            n = head.length();
+        } else {
+            // 16방위. 글자 수는 N=1, NE=2, NNE=3 (한글도 같다)
+            var i16 = (((deg + 11.25) / 22.5).toNumber()) % 16;
+            head = ko ? COMPASS16_KO[i16] : COMPASS16[i16];
+            n = (i16 % 4 == 0) ? 1 : ((i16 % 2 == 0) ? 2 : 3);
+        }
+        var maxCap = ((h - 2 * pad) * 0.3).toNumber();
+        var hi = Layout.fitDir(tw, maxCap, n + 0.4, ko);
+        if (hi < 0 && n == 3) {
+            // 좁으면 8방위로 줄여 한 번 더 (북북서 -> 북서, NNW -> NW)
+            var i8 = (((deg + 22.5) / 45).toNumber()) % 8;
+            head = ko ? COMPASS16_KO[i8 * 2] : COMPASS16[i8 * 2];
+            n = (i8 % 2 == 0) ? 1 : 2;
+            hi = Layout.fitDir(tw, maxCap, n + 0.4, ko);
+        }
+        if (hi < 0) {
+            return 0;
+        }
+        var used = pad + Layout.DIR_CAP[hi] + max(2, Layout.DIR_CAP[hi] / 3);
+        if (h - used < 28) {     // 풍속 숫자 자리가 먼저다
+            return 0;
+        }
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(tx + tw / 2, y + pad, dirFont(hi), head, Graphics.TEXT_JUSTIFY_CENTER);
+        return used;
+    }
     hidden function relColor(rel) {
         if (rel < 60 || rel >= 300) {
             return mDark ? Graphics.COLOR_RED : Graphics.COLOR_DK_RED;     // 맞바람
@@ -515,9 +582,36 @@ class zzWeatherPlusView extends WatchUi.DataField {
         if (i < 0) { i = 0; }
         if (i >= Layout.TW_ALL) { i = Layout.TW_ALL - 1; }
         if (mTwCache[i] == null) {
-            mTwCache[i] = WatchUi.loadResource(twRez(i));
+            // 스택을 아끼려고 twRez 를 거치지 않고 여기서 바로 고른다
+            var rz;
+            switch (i) {
+                case 0:  rz = Rez.Fonts.Tw16;  break;
+                case 1:  rz = Rez.Fonts.Tw20;  break;
+                case 2:  rz = Rez.Fonts.Tw24;  break;
+                case 3:  rz = Rez.Fonts.Tw30;  break;
+                case 4:  rz = Rez.Fonts.Tw38;  break;
+                case 5:  rz = Rez.Fonts.Tw48;  break;
+                case 6:  rz = Rez.Fonts.Tw60;  break;
+                case 7:  rz = Rez.Fonts.Tw76;  break;
+                case 8:  rz = Rez.Fonts.Tw96;  break;
+                case 10: rz = Rez.Fonts.TwS20; break;
+                case 11: rz = Rez.Fonts.TwS24; break;
+                case 12: rz = Rez.Fonts.TwS36; break;
+                case 13: rz = Rez.Fonts.TwS41; break;
+                default: rz = Rez.Fonts.Tw120;
+            }
+            mTwCache[i] = WatchUi.loadResource(rz);
         }
         return mTwCache[i];
+    }
+
+    hidden function dirFont(i) {
+        if (i < 0) { i = 0; }
+        if (i >= Layout.DIR_N) { i = Layout.DIR_N - 1; }
+        if (mDirCache[i] == null) {
+            mDirCache[i] = WatchUi.loadResource(dirRez(i));
+        }
+        return mDirCache[i];
     }
 
     hidden function wxFont(i) {
@@ -529,22 +623,13 @@ class zzWeatherPlusView extends WatchUi.DataField {
         return mWxCache[i];
     }
 
-    hidden function twRez(i) {
+    hidden function dirRez(i) {
         switch (i) {
-            case 0:  return Rez.Fonts.Tw16;
-            case 1:  return Rez.Fonts.Tw20;
-            case 2:  return Rez.Fonts.Tw24;
-            case 3:  return Rez.Fonts.Tw30;
-            case 4:  return Rez.Fonts.Tw38;
-            case 5:  return Rez.Fonts.Tw48;
-            case 6:  return Rez.Fonts.Tw60;
-            case 7:  return Rez.Fonts.Tw76;
-            case 8:  return Rez.Fonts.Tw96;
-            case 10: return Rez.Fonts.TwS20;
-            case 11: return Rez.Fonts.TwS24;
-            case 12: return Rez.Fonts.TwS36;
-            case 13: return Rez.Fonts.TwS41;
-            default: return Rez.Fonts.Tw120;
+            case 0:  return Rez.Fonts.Dir12;
+            case 1:  return Rez.Fonts.Dir19;
+            case 2:  return Rez.Fonts.Dir24;
+            case 3:  return Rez.Fonts.Dir32;
+            default: return Rez.Fonts.Dir41;
         }
     }
 

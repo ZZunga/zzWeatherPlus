@@ -18,6 +18,15 @@ module Layout {
     const TW_N = 10;
     const TW_ALL = 14;
 
+    // dir-* : 풍향 글자 전용 (Titillium Web Bold, " 0123456789NESW°").
+    //   drawText(x, y) 하면 글자 윗선이 y 에 온다. CAP = 글자 높이.
+    //   한글 방위(북·남·동·서)는 Noto Sans CJK KR Bold 를 같은 글자 높이로 합쳐 넣었다.
+    const DIR_PX   = [ 17, 27, 34, 46, 60 ];
+    const DIR_ADV  = [ 16, 25, 32, 43, 56 ];   // 영문/숫자 중 가장 넓은 글자
+    const DIR_KADV = [ 10, 17, 23, 30, 40 ];   // 한글 한 글자
+    const DIR_CAP  = [ 12, 19, 24, 32, 41 ];
+    const DIR_N = 5;
+
     const WX_PX  = [ 20, 26, 32, 40, 52,  64,  80, 100 ];
     const WX_ADV = [ 32, 41, 51, 64, 83, 102, 128, 159 ];
     const WX_CAP = [ 29, 38, 46, 57, 74,  91, 114, 142 ];
@@ -86,6 +95,21 @@ module Layout {
             return s;
         }
         return fitTw(maxW, maxH, nChars);
+    }
+
+    // maxW 안에 nChars 글자, maxH 안에 들어가는 가장 큰 dir 폰트 인덱스 (없으면 -1)
+    //  ko = true 면 한글 글자폭으로 잰다
+    function fitDir(maxW, maxH, nChars, ko) {
+        var idx = -1;
+        for (var i = 0; i < DIR_N; i++) {
+            var adv = ko ? DIR_KADV[i] : DIR_ADV[i];
+            if (adv * nChars <= maxW && DIR_CAP[i] <= maxH) {
+                idx = i;
+            } else {
+                break;
+            }
+        }
+        return idx;
     }
 
     function fitWx(maxW, maxH) {

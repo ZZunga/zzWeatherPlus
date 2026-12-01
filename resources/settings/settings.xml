@@ -28,6 +28,15 @@
         <settingConfig type="boolean" />
     </setting>
 
+    <setting propertyKey="@Properties.windDirLabel" title="@Strings.windDirLabel_title">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.dirOff</listEntry>
+            <listEntry value="1">@Strings.dirEn</listEntry>
+            <listEntry value="3">@Strings.dirKo</listEntry>
+            <listEntry value="2">@Strings.dirDeg</listEntry>
+        </settingConfig>
+    </setting>
+
     <setting propertyKey="@Properties.windSpeedUnit" title="@Strings.windSpeedUnit_title">
         <settingConfig type="list">
             <listEntry value="0">@Strings.unitKph</listEntry>

@@ -13,6 +13,12 @@
     <string id="layoutAuto">Auto (1/2/4 panels by field size)</string>
     <string id="layoutSingle">Always one item, large</string>
 
+    <string id="windDirLabel_title">Wind direction label</string>
+    <string id="dirOff">Off (ring only)</string>
+    <string id="dirEn">Compass point (NW)</string>
+    <string id="dirKo">Compass point in Korean (북서)</string>
+    <string id="dirDeg">Degrees (315°)</string>
+
     <string id="windSpeedUnit_title">Wind speed unit</string>
     <string id="unitKph">km/h</string>
     <string id="unitMph">mph</string>
