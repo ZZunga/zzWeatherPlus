@@ -22,7 +22,7 @@ class zzWeatherPlusApp extends Application.AppBase {
     }
 
     // 업데이트한 기기의 설정 화면에도 새 버전이 보이게 덮어쓴다
-    const APP_VERSION = "1.0.4";
+    const APP_VERSION = "1.0.5";
 
     function getInitialView() {
         if (Application.Properties.getValue("appVersion") != APP_VERSION) {
@@ -30,6 +30,12 @@ class zzWeatherPlusApp extends Application.AppBase {
         }
         mView = new zzWeatherPlusView();
         return [ mView, new zzWeatherPlusDelegate(mView) ];
+    }
+
+    // 기기가 주간 <-> 야간으로 바뀔 때 (API 4.1.2 이상)
+    function onNightModeChanged() {
+        if (mView != null) { mView.readNightMode(); }
+        WatchUi.requestUpdate();
     }
 
     // Connect IQ 앱 / Garmin Express 에서 설정 변경 시

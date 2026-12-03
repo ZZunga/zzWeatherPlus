@@ -31,6 +31,9 @@ class zzWeatherPlusView extends WatchUi.DataField {
     // 색 (onUpdate 마다 배경에 맞춰 갱신)
     // 1050 / 1060 (화면폭 480 이상). 그릴 때마다 묻지 않는다
     hidden var mBig = false;
+    // 기기 야간 모드. 배경이 투명일 때 밝기를 정하는 데 쓴다.
+    // 매 프레임 getDeviceSettings() 를 부르지 않고 앱의 onNightModeChanged 에서 갱신한다
+    hidden var mNightMode = false;
     hidden var mBg = Graphics.COLOR_WHITE;
     hidden var mClearBg = Graphics.COLOR_WHITE;
     hidden var mFg = Graphics.COLOR_BLACK;
@@ -52,6 +55,7 @@ class zzWeatherPlusView extends WatchUi.DataField {
 
     function initialize() {
         DataField.initialize();
+        readNightMode();
         mTwCache = new [Layout.TW_ALL];
         mWxCache = new [Layout.WX_N];
         mDirCache = new [Layout.DIR_N];
@@ -100,6 +104,13 @@ class zzWeatherPlusView extends WatchUi.DataField {
 
     hidden function currentMode() {
         return (mModeOverride != null) ? mModeOverride : Config.read().mode;
+    }
+
+    // 기기 야간 모드 읽기. 앱의 onNightModeChanged 에서 갱신하고,
+    // 배경이 투명일 때는 (드문 경우) 그 자리에서도 한 번 읽는다
+    hidden function readNightMode() {
+        var ds = System.getDeviceSettings();
+        mNightMode = (ds has :isNightModeEnabled) ? (ds.isNightModeEnabled == true) : false;
     }
 
     function onLayout(dc) {
@@ -197,12 +208,14 @@ class zzWeatherPlusView extends WatchUi.DataField {
     }
 
     hidden function setColors() {
-        // 배경색 (설정 bgMode) : 0 자동 / 1 검정·흰색 그대로 / 2 투명 (칠하지 않음)
+        // 배경색 (설정 bgMode) : 0 자동 / 1 검정·흰색 그대로
         var cfg = Config.read();
         var bg = getBackgroundColor();
         var soft = mBig && (cfg.bgMode != Config.BG_PLAIN);   // mBig = 1050 / 1060
         var sysClear = (bg == Graphics.COLOR_TRANSPARENT);   // 기기가 "투명"이라고 알려준 경우
-        mDark = (bg == Graphics.COLOR_BLACK || sysClear);
+        // 투명이면 배경색으로 주야를 알 수 없으니 기기 야간 모드를 본다
+        if (sysClear) { readNightMode(); }
+        mDark = (bg == Graphics.COLOR_BLACK) || (sysClear && mNightMode);
         if (mDark) {
             mBg = soft ? 0x17181D : Graphics.COLOR_BLACK;
             mFg = Graphics.COLOR_WHITE;
@@ -210,17 +223,16 @@ class zzWeatherPlusView extends WatchUi.DataField {
             mLine = Graphics.COLOR_DK_GRAY;
             mAccent = Graphics.COLOR_YELLOW;
         } else {
-            mBg = soft ? 0xDCDCDC : Graphics.COLOR_WHITE;   // 1050/1060 의 밝은 배경은 순백이 아니다
-            mFg = soft ? 0x313152 : Graphics.COLOR_BLACK;
+            // 밝은 배경은 1050/1060 도 순흰색이다. 전에 0xDCDCDC 로 칠했더니
+            // 1050 사용자가 회색으로 보인다고 알려왔다 (어두운 쪽 0x17181D 만 실측값)
+            mBg = Graphics.COLOR_WHITE;
+            mFg = Graphics.COLOR_BLACK;
             mDim = Graphics.COLOR_DK_GRAY;
             mLine = Graphics.COLOR_LT_GRAY;
             mAccent = Graphics.COLOR_ORANGE;
         }
-        // 지우기만 투명 (mBg 는 패널 속을 칠할 때 쓰므로 실제 색 유지).
-        // 자동 모드에서도 기기가 투명이라고 알려줬으면 칠하지 않는다 - 그게 색이 어긋나던 원인.
-        var noFill = (cfg.bgMode == Config.BG_CLEAR)
-                  || (cfg.bgMode == Config.BG_AUTO && sysClear);
-        mClearBg = noFill ? Graphics.COLOR_TRANSPARENT : mBg;
+        // 늘 칠한다. 칠하지 않으면 앞 화면 글자가 안 지워져 겹쳐 보인다
+        mClearBg = mBg;
     }
 
     hidden function drawPanel(dc, mode, x, y, w, h) {
@@ -290,7 +302,8 @@ class zzWeatherPlusView extends WatchUi.DataField {
         if (from != null && cfg.dirLabel != Config.DIR_OFF) {
             used = drawDirLabel(dc, cfg, from, tx, tw, y, h, pad, dirCol);
         }
-        drawValueStack(dc, tx, y + used, tw, h - used, pad, spd, "0.0", 3, cfg.unitLabel, cfg.unitLabel.length() + 1, null);
+        // 풍속 덩어리는 칸 높이의 10% 만큼 위로 (아래 여백이 커 보였다)
+        drawValueStack(dc, tx, y + used - (h * 10) / 100, tw, h - used, pad, spd, "0.0", 3, cfg.unitLabel, cfg.unitLabel.length() + 1, null);
     }
 
     // 풍속 위 한 줄에 풍향 (영문 NW / 한글 북서 / 각도 315°). 그린 높이를 돌려준다 (0 = 안 그림).
@@ -298,34 +311,34 @@ class zzWeatherPlusView extends WatchUi.DataField {
         var deg = norm360(from);
         var ko = (cfg.dirLabel == Config.DIR_KO);
         var head;
-        var n;
         if (cfg.dirLabel == Config.DIR_DEG) {
             head = deg.toNumber().toString() + "°";
-            n = head.length();
         } else {
-            // 16방위. 글자 수는 N=1, NE=2, NNE=3 (한글도 같다)
-            var i16 = (((deg + 11.25) / 22.5).toNumber()) % 16;
+            var i16 = (((deg + 11.25) / 22.5).toNumber()) % 16;   // 16방위
             head = ko ? COMPASS16_KO[i16] : COMPASS16[i16];
-            n = (i16 % 4 == 0) ? 1 : ((i16 % 2 == 0) ? 2 : 3);
         }
-        var maxCap = ((h - 2 * pad) * 0.3).toNumber();
-        var hi = Layout.fitDir(tw, maxCap, n + 0.4, ko);
-        if (hi < 0 && n == 3) {
-            // 좁으면 8방위로 줄여 한 번 더 (북북서 -> 북서, NNW -> NW)
-            var i8 = (((deg + 22.5) / 45).toNumber()) % 8;
-            head = ko ? COMPASS16_KO[i8 * 2] : COMPASS16[i8 * 2];
-            n = (i8 % 2 == 0) ? 1 : 2;
-            hi = Layout.fitDir(tw, maxCap, n + 0.4, ko);
-        }
+        // 글자 크기는 칸 높이로만 정한다. 설정(영문·한글·각도)에 따라 바뀌지 않으므로
+        // 풍향 줄 높이도, 그 아래 풍속·단위 크기도 늘 같다
+        // 칸이 커도 풍속 숫자(= 다른 zz+ 앱 두번째 항목 크기)보다 크게는 안 쓴다
+        var maxCap = min(((h - 2 * pad) * 0.3).toNumber(), Layout.TW_CAP[Layout.subTw()]);
+        var hi = Layout.fitDir(99999, maxCap, 1, false);   // 폭은 보지 않는다
         if (hi < 0) {
             return 0;
         }
-        var used = pad + Layout.DIR_CAP[hi] + max(2, Layout.DIR_CAP[hi] / 3);
+        var cap = Layout.DIR_CAP[hi];
+        // 칸 위에 너무 붙지 않게 칸 높이의 3% 만큼 내린다
+        var drop = (h * 3) / 100;
+        // 아래 간격은 풍속과 단위 사이와 같은 비율 (글자 높이의 절반)
+        var used = pad + drop + cap + max(2, cap / 2);
         if (h - used < 28) {     // 풍속 숫자 자리가 먼저다
             return 0;
         }
+
+        // 영문·각도는 한글보다 한 단계 작게 쓴다. 줄 높이(used)는 그대로 두어
+        // 아래 풍속·단위 크기가 설정에 따라 달라지지 않게 한다
+        var di = (ko || hi == 0) ? hi : hi - 1;
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(tx + tw / 2, y + pad, dirFont(hi), head, Graphics.TEXT_JUSTIFY_CENTER);
+        dc.drawText(tx + tw / 2, y + pad + drop + (cap - Layout.DIR_CAP[di]) / 2, dirFont(di), head, Graphics.TEXT_JUSTIFY_CENTER);
         return used;
     }
     hidden function relColor(rel) {

@@ -10,7 +10,7 @@ module Config {
     enum {
         BG_AUTO  = 0,   // 기기 화면과 같은 색으로 칠함 (1050/1060 은 #17181D / 남색 글씨)
         BG_PLAIN = 1,   // 기기가 알려준 검정 / 흰색 그대로
-        BG_CLEAR = 2    // 칠하지 않음 (기기 배경이 그대로 비침)
+        BG_CLEAR = 2    // 더는 쓰지 않음 (칠하지 않으면 앞 화면 글자가 남아 겹친다)
     }
 
     // 표시 항목 (dataType)
@@ -110,7 +110,8 @@ module Config {
             case UNIT_FPS: s.unitLabel = "ft/s"; s.unitFactor = 3.28084; break;
             default:       s.unitLabel = "m/s";  s.unitFactor = 1.0;
         }
-        s.bgMode     = _clamp(_get("bgMode", BG_AUTO), 0, 2);
+        // 2(투명)로 저장해 둔 기기는 0(자동)으로 읽는다
+        s.bgMode     = (_get("bgMode", BG_AUTO) == BG_PLAIN) ? BG_PLAIN : BG_AUTO;
         _cache = s;
         return s;
     }
