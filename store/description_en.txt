@@ -46,11 +46,18 @@ A rebuilt version of zzWeather that no longer stops when your location can't be 
 - Location stays on your device and is never sent anywhere.
 
 [Supported devices]
-Edge 540 / 550 / 840 / 850 / 1040 / 1050 / 1060
+Edge 540 / 550 / 840 / 850 / 1040 / 1050 / 1060 / Explore 3 / Explore 3 Plus / MTB
 
 Change settings in the Garmin Connect IQ app or Garmin Express.
 
 [What's new]
+v1.0.5
+- Fixed the light background showing as grey (reported by an Edge 1050 user).
+- Removed the "transparent" background option. Without painting, text from the previous frame stayed on screen. Devices set to transparent now use "match device screen".
+- Text colour now follows the device when it switches between day and night mode.
+- The wind direction label is now shown as compass points (NW) by default.
+- The label size is set from the field height alone, so compass points, Korean points and degrees all leave the wind speed and unit the same size. In large fields it never grows past the speed digits.
+- Added support for Edge Explore 3 / Explore 3 Plus / MTB.
 v1.0.4
 - New setting: show the wind direction as text on the line above the wind speed. Choose compass points (NW), Korean compass points, or degrees (315°).
   The label takes the ring colour (headwind red / tailwind blue / crosswind grey). Off by default, so your current layout is unchanged.
